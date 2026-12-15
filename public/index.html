@@ -119,6 +119,22 @@
       </div>
     </form>
   </dialog>
+  <dialog id="photoCropDialog" aria-labelledby="photoCropTitle">
+    <form id="photoCropForm">
+      <h2 id="photoCropTitle">Crop profile photo</h2>
+      <p id="cropHint">Drag to move the photo, or use the arrow keys. Use the slider to zoom.</p>
+      <canvas id="photoCropPreview" width="384" height="384" tabindex="0"
+              aria-label="Square crop preview" aria-describedby="cropHint"></canvas>
+      <label class="crop-zoom" for="photoCropZoom">Zoom
+        <input id="photoCropZoom" type="range" min="1" max="4" step="0.05" value="1">
+      </label>
+      <p id="photoCropError" role="alert"></p>
+      <div class="group-form-actions">
+        <button id="cancelPhotoCrop" class="new-group" type="button">Cancel</button>
+        <button id="savePhotoCrop" class="preview-send" type="submit">Save photo</button>
+      </div>
+    </form>
+  </dialog>
   <script src="/socket.io/socket.io.js"></script>
   <script src="chat.js"></script>
   <script>

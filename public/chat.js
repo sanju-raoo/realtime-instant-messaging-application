@@ -1112,32 +1112,119 @@ function updatePhotoVersion({ username: name, avatarVersion }) {
 }
 
 socket.on("profilePhotoChanged", updatePhotoVersion);
+
+const cropDialog = document.getElementById("photoCropDialog");
+const cropCanvas = document.getElementById("photoCropPreview");
+const cropZoom = document.getElementById("photoCropZoom");
+const cropError = document.getElementById("photoCropError");
+const saveCrop = document.getElementById("savePhotoCrop");
+const cancelCrop = document.getElementById("cancelPhotoCrop");
+let cropImage, drag;
+let cropX = 0.5, cropY = 0.5;
+
+function cropSize() {
+    return Math.min(cropImage.naturalWidth, cropImage.naturalHeight) / Number(cropZoom.value);
+}
+
+// Keep the crop inside the photo. The canvas is both the preview and the saved image.
+function drawPhotoCrop() {
+    const size = cropSize();
+    const context = cropCanvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+    context.drawImage(cropImage, cropX * (cropImage.naturalWidth - size),
+        cropY * (cropImage.naturalHeight - size), size, size,
+        0, 0, cropCanvas.width, cropCanvas.height);
+}
+
+function movePhotoCrop(dx, dy) {
+    const size = cropSize();
+    const scale = size / cropCanvas.clientWidth;
+    const clamp = value => Math.max(0, Math.min(1, value));
+    cropX = clamp(cropX - dx * scale / Math.max(1, cropImage.naturalWidth - size));
+    cropY = clamp(cropY - dy * scale / Math.max(1, cropImage.naturalHeight - size));
+    drawPhotoCrop();
+}
+
 ownAvatar.addEventListener("click", () => photoInput.click());
 photoInput.addEventListener("change", async () => {
     const [photo] = photoInput.files;
     photoInput.value = "";
     if (!photo) return;
-    if (photo.size >= 1024 * 1024) {
-        window.alert("Choose a photo smaller than 1 MB.");
+    if (photo.size > 15 * 1024 * 1024) {
+        window.alert("Choose a photo smaller than 15 MB.");
         return;
     }
-    const form = new FormData();
-    form.append("photo", photo);
 
     ownAvatar.disabled = true;
+    const url = URL.createObjectURL(photo);
     try {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        cropImage = image;
+        cropX = cropY = 0.5;
+        cropZoom.value = "1";
+        cropError.textContent = "";
+        drawPhotoCrop();
+        cropDialog.showModal();
+    } catch {
+        window.alert("Choose a valid JPEG, PNG, or WebP photo.");
+    } finally {
+        URL.revokeObjectURL(url);
+        ownAvatar.disabled = false;
+    }
+});
+
+cropZoom.addEventListener("input", drawPhotoCrop);
+cropCanvas.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    cropCanvas.setPointerCapture(event.pointerId);
+    drag = event;
+});
+cropCanvas.addEventListener("pointermove", event => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    movePhotoCrop(event.clientX - drag.clientX, event.clientY - drag.clientY);
+    drag = event;
+});
+cropCanvas.addEventListener("lostpointercapture", () => { drag = null; });
+cropCanvas.addEventListener("keydown", event => {
+    const directions = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] };
+    if (!directions[event.key]) return;
+    event.preventDefault();
+    movePhotoCrop(...directions[event.key]);
+});
+cancelCrop.addEventListener("click", () => cropDialog.close());
+cropDialog.addEventListener("cancel", event => {
+    if (saveCrop.disabled) event.preventDefault();
+});
+cropDialog.addEventListener("close", () => {
+    cropImage = drag = null;
+    ownAvatar.focus();
+});
+document.getElementById("photoCropForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (saveCrop.disabled || !cropImage) return;
+    saveCrop.disabled = cancelCrop.disabled = true;
+    cropError.textContent = "";
+    try {
+        const cropped = await new Promise(resolve => cropCanvas.toBlob(resolve, "image/jpeg", 0.9));
+        if (!cropped) throw new Error("Could not crop your photo.");
+        const form = new FormData();
+        form.append("photo", cropped, "profile.jpg");
         const response = await fetch("/api/profile-photo", {
             method: "POST",
-            headers: { Authorization: `Bearer ${token}` },
+            headers: { Authorization: 'Bearer ' + token },
             body: form
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || "Could not save your photo.");
         updatePhotoVersion(result);
+        cropDialog.close();
     } catch (error) {
-        window.alert(error.message || "Could not save your photo.");
+        cropError.textContent = error.message || "Could not save your photo.";
     } finally {
-        ownAvatar.disabled = false;
+        saveCrop.disabled = cancelCrop.disabled = false;
     }
 });
 
