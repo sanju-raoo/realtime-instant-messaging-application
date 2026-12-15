@@ -1089,6 +1089,7 @@ function paintAvatar(element, user, useInitials = false) {
     photo.url.then(url => {
         if (!url || element.dataset.photoVersion !== user.avatarVersion) return;
         const image = new Image();
+        image.className = "avatar-photo";
         image.alt = "";
         image.onload = () => {
             if (element.dataset.photoVersion === user.avatarVersion) element.replaceChildren(image);

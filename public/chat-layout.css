@@ -89,33 +89,17 @@
 .chat-page .composer-hint { letter-spacing: 0; font-size: 10px; }
 .chat-page .emoji-picker { bottom: 94px; }
 .chat-page .typing-indicator:empty { height: 0; }
-.chat-page .drawer-toggle, .chat-page .drawer-close, .sidebar-scrim { display: none; }
+.chat-page .drawer-toggle { display: none; }
 
-/* On phones the conversation list is an overlay, leaving the composer full-width. */
+/* On phones, show either the full-width conversation list or the open chat. */
 @media (max-width: 760px) {
   .chat-page { padding: 0; }
   .chat-page .app-shell { height: 100dvh; border: 0; border-radius: 0; grid-template-columns: minmax(0, 1fr); }
   .chat-page .chat-panel { grid-column: 1; }
-  .chat-page .sidebar {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: min(320px, calc(100% - 42px));
-    visibility: hidden;
-    transform: translateX(-105%);
-    transition: transform 180ms ease;
-  }
-  .chat-page .sidebar.mobile-open { visibility: visible; transform: none; box-shadow: var(--shadow); }
-  .app-shell:has(.sidebar.mobile-open) .sidebar-scrim {
-    display: block;
-    position: absolute;
-    z-index: 3;
-    inset: 0;
-    width: 100%;
-    border: 0;
-    background: #17271C60;
-  }
-  .chat-page .drawer-toggle, .chat-page .drawer-close { display: grid; flex: 0 0 36px; }
-  .drawer-close { margin-left: auto; }
+  .chat-page .sidebar { display: none; min-height: 0; }
+  .chat-page .sidebar.mobile-open { display: flex; }
+  .chat-page .sidebar.mobile-open + .chat-panel { display: none; }
+  .chat-page .drawer-toggle { display: grid; flex: 0 0 36px; }
   .chat-page .chat-topbar { height: 65px; flex-basis: 65px; padding: 0 12px; }
   .chat-page .chat-person { gap: 8px; }
   .chat-page .chat-person-copy h2 { font-size: 14px; }
@@ -127,9 +111,6 @@
   .chat-page .emoji-picker { bottom: 83px; left: 12px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .chat-page .sidebar { transition: none; }
-}
 
 /* Conversation rows share the same structure for people and groups. */
 .chat-page .contact-option { flex-direction: row; align-items: center; gap: 11px; }
@@ -157,20 +138,21 @@
 }
 .conversation-meta--offline::before { background: #87968A; }
 
-/* Uploaded photos fill the same circles used by the initials fallback. */
-.list-avatar, #chatAvatar, .photo-button { overflow: hidden; }
+/* Keep the whole uploaded photo inside the round avatar. */
+.list-avatar, #chatAvatar { overflow: hidden; }
 .list-avatar img, #chatAvatar img, .photo-button img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+.chat-page img.avatar-photo { object-fit: contain; padding: 15%; }
 .photo-button { position: relative; padding: 0; border: 0; }
 .photo-button::after {
   content: "+";
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: -3px;
+  bottom: -2px;
   display: grid;
   place-items: center;
   width: 15px;
