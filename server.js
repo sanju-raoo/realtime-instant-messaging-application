@@ -446,7 +446,11 @@ app.post("/api/login", async (req, res) => {
 
 // file upload configuration
 
-const uploadDir=path.join(__dirname, "uploads");
+// Use temporary storage on Vercel and keep uploads local on your PC.
+const uploadDir = path.join(
+    process.env.VERCEL === '1' ? require('node:os').tmpdir() : __dirname,
+    'uploads'
+);
 
 if(!fs.existsSync(uploadDir)){
     fs.mkdirSync(uploadDir,{ recursive: true});
