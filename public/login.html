@@ -6,29 +6,21 @@
   <title>ChatApp — Sign in</title><link rel="stylesheet" href="style.css">
 </head>
 <body class="auth-body">
-  <main class="auth-page">
-    <section class="auth-visual">
-      <a class="auth-brand" href="/login.html"><span class="brand-mark"><b>C</b></span><strong>ChatApp</strong></a>
-      <div class="auth-brand-message">
-        <p class="overline">CONNECT. CHAT. BELONG.</p>
-        <h2>Good conversations<br>stay with you.</h2>
-        <p>A quieter place for the people and moments that matter.</p>
-      </div>
-      <p class="auth-quote">A little more connected, every day.</p>
-      <div class="landscape" aria-hidden="true"><span class="moon"></span><span class="mountain mountain-back"></span><span class="mountain mountain-front"></span><span class="lake"></span><span class="shore"></span></div>
-    </section>
-    <section class="auth-card-wrap">
-      <div class="auth-card">
-        <p class="overline">WELCOME BACK</p><h1>Sign in</h1><p class="auth-subtitle">Continue where your conversations left off.</p>
-        <form id="loginForm">
-          <div class="form-group"><label for="username">USERNAME</label><input id="username" name="username" placeholder="Enter your username" autocomplete="username" required></div>
-          <div class="form-group"><label for="password">PASSWORD</label><input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required></div>
-          <button class="auth-submit" id="loginBtn" type="submit">Sign in <span>→</span></button>
-        </form>
-        <p id="message" class="auth-message" role="status" aria-live="polite"></p>
-        <p class="auth-switch">Don't have an account? <a href="/register.html">Create account</a></p>
-        <p class="auth-security">Your conversations are protected with secure authentication.</p>
-      </div>
+  <main class="signin-page">
+    <section class="auth-card" aria-labelledby="signin-heading">
+      <h1 id="signin-heading">Sign in</h1>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" name="username" placeholder="Enter your username" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+        </div>
+        <button class="auth-submit" id="loginBtn" type="submit">Sign in</button>
+      </form>
+      <p id="message" class="auth-message" role="status" aria-live="polite"></p>
     </section>
   </main>
   <script>
@@ -50,7 +42,7 @@
         window.location.href = "/index.html";
       } catch(error) {
         message.style.color = "var(--danger)"; message.textContent = error.message || "Unable to connect to server.";
-      } finally { button.disabled = false; button.innerHTML = 'Sign in <span>→</span>'; }
+      } finally { button.disabled = false; button.textContent = 'Sign in'; }
     });
   </script>
 </body></html>

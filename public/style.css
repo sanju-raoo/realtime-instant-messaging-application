@@ -130,3 +130,14 @@ button,input{font:inherit} button{cursor:pointer}
 .message-status { font-weight: 800; letter-spacing: -.85px; }
 .message-status.is-read { color: #007BB5; }
 .message-meta:has(.message-status.is-read) { opacity: 1; }
+
+/* Center the sign-in form without changing the registration layout. */
+.signin-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+}
+.signin-page h1 { margin-bottom: 24px; }
+.signin-page .auth-message:empty { display: none; }
