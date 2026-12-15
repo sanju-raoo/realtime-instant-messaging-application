@@ -1,213 +1,165 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-
-<title>ChatApp - Real-Time Messaging</title>
-
-<link rel="stylesheet" href="style.css">
-
-
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#EDEDED">
+  <title>ChatApp — Messages</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="chat-layout.css">
 </head>
+<body class="chat-page">
+  <div class="app-shell">
+    <button id="sidebarScrim" class="sidebar-scrim" type="button" aria-label="Close conversations" tabindex="-1"></button>
 
-<body>
+    <aside id="conversations" class="sidebar" aria-label="Conversations">
+      <div class="sidebar-heading">
+        <h1>Messages</h1>
+        <div class="sidebar-heading-actions"><span id="contactCount" class="section-count" aria-label="Contact count">0</span><button id="closeConversations" class="icon-btn drawer-close" type="button" aria-label="Close conversations">×</button></div>
+      </div>
 
+      <label class="search-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+        <input id="userSearch" type="search" placeholder="Search contacts" autocomplete="off" aria-label="Search contacts">
+      </label>
 
-<div class="app-container">
-
-    <!-- SIDEBAR -->
-    <aside class="sidebar">
-
-        <div class="sidebar-header">
-
-            <div class="app-logo">
-                💬
-            </div>
-
-            <div>
-                <h2>ChatApp</h2>
-                <span>Real-Time Messaging</span>
-            </div>
-
+      <div class="sidebar-lists">
+        <div class="contact-heading group-heading">
+          <span>GROUPS</span>
+          <button id="newGroupBtn" class="new-group" type="button">+ New group</button>
         </div>
+        <div id="groupList" class="group-list" aria-label="Group conversations"></div>
+        <div class="contact-heading contacts-heading"><span>CONTACTS</span></div>
+        <div id="userList" class="user-list" aria-label="Contacts"></div>
+      </div>
 
-
-        <!-- CURRENT USER -->
-
-        <div class="current-user">
-
-            <div class="profile-avatar">
-                👤
-            </div>
-
-            <div class="profile-info">
-
-                <strong id="usernameDisplay">
-                    User
-                </strong>
-
-                <small>
-                    🟢 Online
-                </small>
-
-            </div>
-
-        </div>
-
-
-        <!-- SEARCH -->
-
-        <div class="search-box">
-
-            <span>🔍</span>
-
-            <input
-                type="text"
-                id="userSearch"
-                placeholder="Search users..."
-            >
-
-        </div>
-
-
-        <!-- USERS -->
-
-        <div class="users-title">
-            <span>CONTACTS</span>
-        </div>
-
-        <div id="userList" class="user-list"></div>
-
-
-        <!-- LOGOUT -->
-
-        <button id="logoutBtn" class="logout-btn">
-            🚪 Logout
-        </button>
-
+      <div class="sidebar-profile">
+        <button id="selfAvatar" class="avatar avatar-self photo-button" type="button" title="Change profile photo" aria-label="Change profile photo">U</button>
+        <input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+        <div class="profile-copy"><strong id="usernameDisplay">User</strong><span>Signed in</span></div>
+        <button id="logoutBtn" class="icon-btn" type="button" aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m4-11 4 4-4 4m-6-4h10"/></svg></button>
+      </div>
     </aside>
 
-
-    <!-- CHAT AREA -->
-
-    <main class="chat-area">
-
-
-        <!-- CHAT HEADER -->
-
-        <header class="chat-header">
-
-            <div class="chat-user">
-
-                <div class="chat-avatar">
-                    👤
-                </div>
-
-                <div>
-
-                    <h2 id="chatHeader">
-                        Select a user
-                    </h2>
-
-                    <span id="chatStatus">
-                        Select someone to start chatting
-                    </span>
-
-                </div>
-
-            </div>
-
-        </header>
-
-
-        <!-- MESSAGES -->
-
-        <section
-            id="messages"
-            class="messages"
-        >
-
-            <div class="welcome-message">
-
-                <div class="welcome-icon">
-                    💬
-                </div>
-
-                <h2>Welcome to ChatApp</h2>
-
-                <p>
-                    Select a contact to start a conversation.
-                </p>
-
-            </div>
-
-        </section>
-
-
-        <!-- TYPING -->
-
-        <div
-            id="typingIndicator"
-            class="typing-indicator"
-        ></div>
-
-
-        <!-- MESSAGE INPUT -->
-
-        <div class="input-area">
-
-            <input
-                type="text"
-                id="messageInput"
-                placeholder="Type a message..."
-                autocomplete="off"
-            >
-
-            <button
-                onclick="sendMessage()"
-                class="send-btn"
-            >
-                ➤
-            </button>
-
+    <main class="chat-panel">
+      <header class="chat-topbar">
+        <div class="chat-person">
+          <button id="contactsToggle" class="icon-btn drawer-toggle" type="button" aria-label="Open conversations" aria-controls="conversations" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14"/></svg></button>
+          <span id="chatAvatar" class="avatar chat-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M10 11.5h5M10 14.5h3"/></svg></span>
+          <div class="chat-person-copy">
+            <h2 id="chatHeader">Conversations</h2>
+            <p id="chatStatus">Select a contact or group to get started</p>
+          </div>
         </div>
+        <div class="topbar-actions">
+          <details id="chatOptions" class="chat-options" hidden>
+            <summary class="icon-btn" aria-label="Chat options" title="Chat options">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="5" r="1.6"/>
+                <circle cx="12" cy="12" r="1.6"/>
+                <circle cx="12" cy="19" r="1.6"/>
+              </svg>
+            </summary>
+            <div class="chat-options-list">
+              <button id="clearChatBtn" type="button">Clear chat</button>
+              <button id="deleteContactBtn" class="delete-contact" type="button">Delete contact</button>
+            </div>
+          </details>
+        </div>
+      </header>
 
+      <section id="messages" class="messages" aria-live="polite">
+        <div class="empty-state welcome-message">
+          <div class="empty-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M10 11.5h5M10 14.5h3"/></svg></div>
+          <p class="overline">YOUR MESSAGES</p>
+          <h2>Start a conversation</h2>
+          <p class="empty-description">Pick a contact or open a group to see your messages here.</p>
+          <button id="emptyContactsBtn" class="new-group" type="button">Browse conversations</button>
+        </div>
+      </section>
+      <div id="typingIndicator" class="typing-indicator" aria-live="polite"></div>
+
+      <div id="emojiPicker" class="emoji-picker" hidden>
+        <button type="button">😀</button><button type="button">😂</button><button type="button">🤣</button>
+        <button type="button">😊</button><button type="button">😍</button><button type="button">🥰</button>
+        <button type="button">😘</button><button type="button">😎</button><button type="button">😭</button>
+        <button type="button">😡</button><button type="button">👍</button><button type="button">👎</button>
+        <button type="button">👏</button><button type="button">🙏</button><button type="button">❤️</button>
+        <button type="button">🔥</button><button type="button">🎉</button><button type="button">💯</button>
+        <button type="button">👋</button><button type="button">💬</button>
+      </div>
+
+      <div id="filePreview" class="file-preview" hidden>
+        <div class="preview-file-icon">↥</div>
+        <div class="preview-file-copy"><strong id="fileName">Selected file</strong><small>Ready to share</small></div>
+        <button type="button" id="sendFileBtn" class="preview-send">Send file</button>
+        <button type="button" id="cancelFileBtn" class="icon-btn" aria-label="Cancel attachment">×</button>
+      </div>
+
+      <footer class="composer-wrap">
+        <div class="composer">
+          <button type="button" id="emojiBtn" class="composer-tool" title="Add emoji" aria-label="Add emoji"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9 14.5a3.5 3.5 0 0 0 6 0M9 9.5h.01m6 0h.01"/></svg></button>
+          <button type="button" id="fileBtn" class="composer-tool" title="Attach a file" aria-label="Attach a file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 12 5.8-5.8a2.6 2.6 0 1 1 3.7 3.7l-7.2 7.2a4 4 0 1 1-5.6-5.6l6.8-6.8"/></svg></button>
+          <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt,.csv,.xlsx,.pptx,.zip" hidden>
+          <input type="text" id="messageInput" placeholder="Write a message..." autocomplete="off" aria-label="Write a message">
+          <span class="composer-hint">Enter to send</span>
+          <button type="button" class="send-btn" onclick="sendMessage()" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 16-7-6 16-3-7-7-2Zm7 2 9-9"/></svg></button>
+        </div>
+      </footer>
     </main>
-
-</div>
-
-
-<!-- SOCKET.IO -->
-
-<script src="/socket.io/socket.io.js"></script>
-
-<!-- CHAT JS -->
-
-<script src="chat.js"></script>
-
-
-<!-- LOGOUT -->
-
-<script>
-
-    document
-        .getElementById("logoutBtn")
-        .addEventListener("click", function () {
-
-            localStorage.removeItem("token");
-
-            window.location.href = "/login.html";
-
-        });
-
-</script>
-
-
+  </div>
+  <dialog id="groupDialog" aria-labelledby="groupDialogTitle">
+    <form id="groupForm">
+      <h2 id="groupDialogTitle">New group</h2>
+      <label for="groupName">Group name</label>
+      <input id="groupName" type="text" required maxlength="60" autocomplete="off">
+      <fieldset><legend>Add contacts</legend><div id="groupMembers"></div></fieldset>
+      <p id="groupError" role="alert"></p>
+      <div class="group-form-actions">
+        <button id="cancelGroupBtn" type="button">Cancel</button>
+        <button id="createGroupBtn" type="submit">Create group</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="chat.js"></script>
+  <script>
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem("token");
+      localStorage.removeItem("username");
+      window.location.href = "/login.html";
+    });
+    // The same sidebar becomes a drawer on small screens.
+    const sidebar = document.getElementById("conversations");
+    const contactsToggle = document.getElementById("contactsToggle");
+    const phoneLayout = window.matchMedia("(max-width: 760px)");
+    function setDrawer(open) {
+      sidebar.classList.toggle("mobile-open", phoneLayout.matches && open);
+    }
+    function syncDrawer() {
+      const open = phoneLayout.matches && sidebar.classList.contains("mobile-open");
+      sidebar.inert = phoneLayout.matches && !open;
+      contactsToggle.setAttribute("aria-expanded", String(open));
+    }
+    new MutationObserver(syncDrawer).observe(sidebar, { attributes: true, attributeFilter: ["class"] });
+    phoneLayout.addEventListener("change", () => { setDrawer(false); syncDrawer(); });
+    contactsToggle.addEventListener("click", () => setDrawer(true));
+    document.getElementById("emptyContactsBtn").addEventListener("click", () => {
+      setDrawer(true);
+      syncDrawer();
+      document.getElementById("userSearch").focus();
+    });
+    function closeDrawer() {
+      setDrawer(false);
+      contactsToggle.focus();
+    }
+    document.getElementById("sidebarScrim").addEventListener("click", closeDrawer);
+    document.getElementById("closeConversations").addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && sidebar.classList.contains("mobile-open") &&
+          !document.getElementById("groupDialog").open) closeDrawer();
+    });
+    syncDrawer();
+  </script>
 </body>
-
 </html>

@@ -3,17 +3,26 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const path = require('path');
 const express = require("express");
-const http = require("http");
+const http = require("http"); 
 const { Server } = require("socket.io");
 const mongoose = require("mongoose");
 
 const Message = require("./models/Message");
 const User = require("./models/User");
+const Group = require("./models/Group");
+const GroupMessage = require("./models/GroupMessage");
+const { installGroupChat, userRoom } = require("./group-chat");
+const { installDirectReceipts } = require("./direct-receipts");
+const { installDirectHistory } = require("./direct-history");
+const { installProfilePhotos } = require("./profile-photo");
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 const JWT_SECRET = process.env.JWT_SECRET;
+const multer =require("multer");
+const fs= require ("fs");
+const crypto=require("crypto");
 
 app.use(express.static("public"));
 
@@ -56,6 +65,8 @@ io.use((socket, next) => {
 io.on("connection", (socket) => {
     console.log("User connected:", socket.id);
     console.log("Authenticated user:", socket.user.username);
+    installGroupChat(io, socket, { Group, GroupMessage, User });
+    installDirectReceipts(io, socket, Message);
 
     // =========================
     // JOIN CHAT
@@ -73,15 +84,7 @@ if (!user) {
     console.log("User not found in database:", username);
     return;
 }
- // Don't save an account with a missing fullName.
-        if (!user.fullName || !user.fullName.trim()) {
-            console.log(
-                "Full name missing for:",
-                username,
-                "- Please update this user's record."
-            );
-            return;
-        }
+ 
 
 user.socketId = socket.id;
 user.online = true;
@@ -95,10 +98,17 @@ io.emit("userStatus", {
     online: true
 });
 
- const users = await User.find().select(
-            "fullName username online"
-        );
-io.emit("userList", users);
+ const users = await User.find()
+    .select("fullName username online avatarVersion")
+    .lean();
+
+console.log("Users found:", users.length);
+
+
+socket.emit("userList", users);
+
+
+socket.broadcast.emit("userList", users);
 
         } catch (error) {
 
@@ -112,155 +122,62 @@ io.emit("userList", users);
     });
 
 
-    // =========================
-    // LOAD OLD MESSAGES
-    // =========================
+    // Save the removal on the requester, not on the contact being removed.
+    socket.on("removeContact", async (contact, reply) => {
+        if (typeof reply !== "function") return;
 
-    Message.find()
-        .sort({ createdAt: 1 })
-        .limit(50)
-        .then((messages) => {
+        const username = socket.user.username;
+        if (typeof contact !== "string" || !contact.trim() || contact === username) {
+            return reply({ ok: false, message: "Choose a valid contact." });
+        }
 
-            socket.emit(
-                "chatHistory",
-                messages
+        try {
+            if (!(await User.exists({ username: contact }))) {
+                return reply({ ok: false, message: "That contact no longer exists." });
+            }
+
+            // $addToSet avoids duplicates if the user retries the request.
+            const result = await User.updateOne(
+                { username },
+                { $addToSet: { removedContacts: contact } }
             );
 
-        })
-        .catch((error) => {
+            if (!result.matchedCount) {
+                return reply({ ok: false, message: "Sign in again and retry." });
+            }
 
-            console.log(
-                "Error loading messages:",
-                error
-            );
-
-        });
-
+            reply({ ok: true });
+        } catch (error) {
+            console.error("Remove contact failed:", error.message);
+            reply({ ok: false, message: "Could not delete the contact. Try again." });
+        }
+    });
 
     // =========================
     // PRIVATE MESSAGE
     // =========================
 
-    socket.on(
-        "chatMessage",
-        async (chatData) => {
+    socket.on("chatMessage", async data => {
+        const username = socket.user.username;
+        const receiver = data?.receiver;
+        const message = typeof data?.message === "string" ? data.message.trim() : "";
+        if (!message || typeof receiver !== "string" || !receiver.trim()) return;
 
-             try {
-        const senderUsername = socket.user.username;
-
-        const receiverUser = await User.findOne({
-            username: chatData.receiver
-        });
-
-        if (!receiverUser) {
-            console.log("Receiver not found");
-            return;
+        try {
+            if (!(await User.exists({ username: receiver }))) return;
+            const saved = await Message.create({ username, receiver, message });
+            // The saved message gives the sender a single tick, even when the recipient is offline.
+            io.to([userRoom(username), userRoom(receiver)]).emit("privateMessage", saved);
+        } catch (error) {
+            console.error("Could not save private message:", error.message);
         }
-
-        const newMessage = new Message({
-            username: senderUsername,
-            receiver: chatData.receiver,
-            message: chatData.message
-        });
-
-                await newMessage.save();
-
-                console.log(
-                    "Private message saved"
-                );
-
-
-// Send message to receiver
-if (receiverUser.online && receiverUser.socketId) {
-    io.to(receiverUser.socketId).emit(
-        "privateMessage",
-        newMessage
-    );
-
-    // Notify sender that receiver is online and message was delivered
-    socket.emit("messageDelivered", {
-        messageId: newMessage._id.toString()
     });
-}
-
-// Show message immediately to sender
-socket.emit("privateMessage", newMessage);
-
-
-if (receiverUser.socketId) {
-    socket.emit("messageDelivered", {
-        messageId: newMessage._id
-    });
-}
-
-            } catch (error) {
-
-                console.log(
-                    "Private message error:",
-                    error
-                );
-
-            }
-
-        }
-    );
-
 
     // =========================
     // LOAD PRIVATE CHAT HISTORY
     // =========================
 
-    socket.on(
-        "loadPrivateChat",
-        async (chatData) => {
-
-            try {
-
-                const messages =
-                    await Message.find({
-
-                        $or: [
-
-                            {
-                                username:
-                                    chatData.username,
-
-                                receiver:
-                                    chatData.receiver
-                            },
-
-                            {
-                                username:
-                                    chatData.receiver,
-
-                                receiver:
-                                    chatData.username
-                            }
-
-                        ]
-
-                    }).sort({
-                        createdAt: 1
-                    });
-
-
-                socket.emit(
-                    "privateChatHistory",
-                    messages
-                );
-
-            } catch (error) {
-
-                console.log(
-                    "Private chat history error:",
-                    error
-                );
-
-            }
-
-        }
-    );
-
+    installDirectHistory(socket, { User, Message });
 
     // =========================
     // TYPING INDICATOR
@@ -345,7 +262,7 @@ if (receiverUser.socketId) {
 
 
                     const users =
-                        await User.find();
+                        await User.find().select("fullName username online avatarVersion").lean();
 
                     io.emit(
                         "userList",
@@ -368,6 +285,24 @@ if (receiverUser.socketId) {
 
 });
 app.use(express.json());
+installProfilePhotos(app, io, User, authenticateToken);
+
+// Login loads contacts over HTTP, without waiting for a socket presence update.
+app.get("/api/contacts", authenticateToken, async (req, res) => {
+    try {
+        const user = await User.findOne({ username: req.user.username })
+            .select("removedContacts")
+            .lean();
+
+        if (!user) return res.status(401).json({ message: "Please sign in again." });
+
+        const users = await User.find().select("username online avatarVersion").lean();
+        return res.json({ users, removedContacts: user.removedContacts || [] });
+    } catch (error) {
+        console.error("Load contacts failed:", error.message);
+        return res.status(503).json({ message: "Could not load contacts. Try again." });
+    }
+});
 
 
 // =========================
@@ -508,6 +443,202 @@ app.post("/api/login", async (req, res) => {
     }
 
 });
+
+// file upload configuration
+
+const uploadDir=path.join(__dirname, "uploads");
+
+if(!fs.existsSync(uploadDir)){
+    fs.mkdirSync(uploadDir,{ recursive: true});
+
+}
+const storage =multer.diskStorage({
+    destination:(req,file,cb)=>{
+        cb(null,uploadDir);
+    },
+    filename:(req,file,cb)=>{
+        const extension=path.extname(file.originalname).toLowerCase();
+        cb(null,crypto.randomUUID()+ extension);
+    }
+});
+const allowedExtensions=[
+    ".jpg",".jpeg",".png",".webp",
+    ".pdf",".doc",".docx",
+    ".txt",".csv",".xlsx",".pptx",".zip"
+];
+
+const upload =multer(
+{
+    storage:storage,
+
+    limits:{
+        fileSize:10*1024*1024
+    },
+fileFilter:(req,file,cb)=>{
+    const extension=path.extname(file.originalname).toLowerCase();
+    if (!allowedExtensions.includes(extension)){
+        return cb (new Error ("File type not found"));
+
+    }
+    cb(null,true);
+}
+}
+);
+
+
+
+// ===============================
+// SEND FILE API
+// ===============================
+
+app.post(
+    "/api/upload",
+    authenticateToken,
+    upload.single("file"),
+    async (req, res) => {
+
+        let uploadedPath;
+
+        try {
+            if (!req.file) {
+                return res.status(400).json({
+                    message: "Please select a file"
+                });
+            }
+
+            uploadedPath = req.file.path;
+
+            const senderUsername = req.user.username;
+            const receiverUsername = req.body.receiver;
+
+            if (!receiverUsername) {
+                fs.unlinkSync(uploadedPath);
+
+                return res.status(400).json({
+                    message: "Receiver is required"
+                });
+            }
+
+            const receiverUser = await User.findOne({
+                username: receiverUsername
+            });
+
+            if (!receiverUser) {
+                fs.unlinkSync(uploadedPath);
+
+                return res.status(404).json({
+                    message: "Receiver not found"
+                });
+            }
+
+            const newMessage = new Message({
+                username: senderUsername,
+                receiver: receiverUsername,
+
+                message: "",
+
+                attachment: {
+                    url: req.file.filename,
+                    originalName: req.file.originalname,
+                    mimeType: req.file.mimetype,
+                    size: req.file.size
+                }
+            });
+
+            await newMessage.save();
+
+            io.to([userRoom(senderUsername), userRoom(receiverUsername)])
+                .emit("privateMessage", newMessage);
+
+            res.status(201).json({
+                message: "File sent successfully",
+                data: newMessage
+            });
+
+        } catch (error) {
+
+            if (uploadedPath && fs.existsSync(uploadedPath)) {
+                fs.unlinkSync(uploadedPath);
+            }
+
+            console.log("File upload error:", error);
+
+            res.status(500).json({
+                message: "File upload failed"
+            });
+        }
+    }
+);
+
+
+
+
+// ===============================
+// DOWNLOAD FILE API
+// ===============================
+
+app.get(
+    "/api/files/:messageId",
+    authenticateToken,
+    async (req, res) => {
+
+        try {
+            const message = await Message.findById(
+                req.params.messageId
+            );
+
+            if (!message || !message.attachment ||
+                !message.attachment.url) {
+
+                return res.status(404).json({
+                    message: "File not found"
+                });
+            }
+
+            const username = req.user.username;
+
+            // Only sender and receiver can download
+            if (
+                message.username !== username &&
+                message.receiver !== username
+            ) {
+                return res.status(403).json({
+                    message: "Access denied"
+                });
+            }
+
+            const filename = path.basename(
+                message.attachment.url
+            );
+
+            const filePath = path.join(
+                uploadDir,
+                filename
+            );
+
+            if (!fs.existsSync(filePath)) {
+                return res.status(404).json({
+                    message: "File missing from storage"
+                });
+            }
+
+            res.download(
+                filePath,
+                message.attachment.originalName
+            );
+
+        } catch (error) {
+
+            console.log("Download error:", error);
+
+            res.status(500).json({
+                message: "Download failed"
+            });
+        }
+    }
+);
+
+
 // STATIC FILES & HTML ROUTES (PASTE HERE)
 // ==========================================
 app.use(express.static(path.join(__dirname, 'public')));
@@ -523,6 +654,52 @@ app.get('/login', (req, res) => {
 app.get('/register', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'register.html'));
 })
+
+
+
+// jwt authentication for https requests
+function authenticateToken(req, res, next) {
+
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return res.status(401).json({
+            message: "Authentication required"
+        });
+    }
+
+    const token = authHeader.split(" ")[1];
+    try {
+        req.user = jwt.verify(token, JWT_SECRET);
+        next();
+    } catch (error) {
+        return res.status(401).json({
+            message: "Invalid or expired token"
+        });
+    }
+}
+
+
+app.use((error, req, res, next) => {
+
+    if (error instanceof multer.MulterError) {
+        return res.status(400).json({
+            message: error.code === "LIMIT_FILE_SIZE"
+                ? "Maximum file size is 10 MB"
+                : error.message
+        });
+    }
+
+    if (error) {
+        return res.status(400).json({
+            message: error.message
+        });
+    }
+
+    next();
+});
+
+
 // ===============================
 // Start Server
 // ===============================
@@ -537,3 +714,4 @@ server.listen(3000, () => {
 
 
 app.get('/favicon.ico', (req, res) => res.status(204).end());
+app.use(express.json());

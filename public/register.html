@@ -1,316 +1,59 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>ChatApp - Register</title>
-
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: #f3f4f6;
-            padding: 20px;
-        }
-
-        .register-container {
-            width: 400px;
-            max-width: 100%;
-            background: white;
-            padding: 40px;
-            border-radius: 18px;
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.08);
-        }
-
-        .logo {
-            width: 60px;
-            height: 60px;
-            margin: 0 auto 15px;
-            border-radius: 16px;
-            background: #4f46e5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 30px;
-        }
-
-        .brand {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        .brand h1 {
-            color: #1f2937;
-            font-size: 26px;
-            margin-bottom: 7px;
-        }
-
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            gap: 7px;
-            margin-bottom: 18px;
-        }
-
-        .form-group label {
-            display: block;
-            color: #374151;
-            font-size: 14px;
-            font-weight: bold;
-        }
-
-        .form-group input {
-            display: block;
-            width: 100%;
-            height: 45px;
-            padding: 0 14px;
-            border: 1px solid #dfe3e8;
-            border-radius: 10px;
-            outline: none;
-            font-size: 14px;
-            font-family: inherit;
-            transition: 0.2s;
-        }
-
-        .form-group input:focus {
-            border-color: #6366f1;
-            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-        }
-
-        .register-btn {
-            display: block;
-            width: 100%;
-            padding: 13px;
-            margin-top: 5px;
-            border: none;
-            border-radius: 10px;
-            background: #4f46e5;
-            color: white;
-            font-size: 15px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .register-btn:hover {
-            background: #4338ca;
-        }
-
-        .register-btn:disabled {
-            opacity: 0.7;
-            cursor: not-allowed;
-        }
-
-        #message {
-            text-align: center;
-            margin-top: 15px;
-            font-size: 14px;
-            min-height: 20px;
-            overflow-wrap: anywhere;
-        }
-
-        .login-link {
-            text-align: center;
-            margin-top: 25px;
-            font-size: 14px;
-            color: #6b7280;
-        }
-
-        .login-link a {
-            color: #4f46e5;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        .login-link a:hover {
-            text-decoration: underline;
-        }
-
-        @media (max-width: 500px) {
-            .register-container {
-                padding: 30px 22px;
-            }
-
-            .brand h1 {
-                font-size: 24px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#EDEDED">
+  <title>ChatApp — Create account</title><link rel="stylesheet" href="style.css">
 </head>
-
-<body>
-    <div class="register-container">
-
-        <div class="logo">💬</div>
-
-        <div class="brand">
-            <h1>Register Account</h1>
-        </div>
-
-        <div class="form-group">
-            <label for="fullName">Full Name</label>
-            <input
-                type="text"
-                id="fullName"
-                name="fullName"
-                placeholder="Enter your full name"
-                autocomplete="name"
-                maxlength="100"
-                required
-            >
-        </div>
-
-        <div class="form-group">
-            <label for="username">Username</label>
-            <input
-                type="text"
-                id="username"
-                name="username"
-                placeholder="Choose a username"
-                autocomplete="username"
-                required
-            >
-        </div>
-
-        <div class="form-group">
-            <label for="password">Password</label>
-            <input
-                type="password"
-                id="password"
-                name="password"
-                placeholder="Create a password"
-                autocomplete="new-password"
-                required
-            >
-        </div>
-
-        <div class="form-group">
-            <label for="confirmPassword">Confirm Password</label>
-            <input
-                type="password"
-                id="confirmPassword"
-                name="confirmPassword"
-                placeholder="Confirm password"
-                autocomplete="new-password"
-                required
-            >
-        </div>
-
-        <button
-            type="button"
-            class="register-btn"
-            id="registerBtn"
-            onclick="registerUser()"
-        >
-            Register
-        </button>
-
-        <p id="message" role="status" aria-live="polite"></p>
-
-        <div class="login-link">
-            Already have an account?
-            <a href="/login.html">Login</a>
-        </div>
-
-    </div>
-
-    <script>
-        async function registerUser() {
-            const fullName =
-                document.getElementById("fullName").value.trim();
-
-            const username =
-                document.getElementById("username").value.trim();
-
-            const password =
-                document.getElementById("password").value;
-
-            const confirmPassword =
-                document.getElementById("confirmPassword").value;
-
-            const message = document.getElementById("message");
-            const registerBtn = document.getElementById("registerBtn");
-
-            if (!fullName || !username || !password || !confirmPassword) {
-                message.textContent = "Please fill in all fields.";
-                message.style.color = "#dc2626";
-                return;
-            }
-
-            if (password !== confirmPassword) {
-                message.textContent = "Passwords do not match.";
-                message.style.color = "#dc2626";
-                return;
-            }
-
-            if (password.length < 6) {
-                message.textContent =
-                    "Password must be at least 6 characters long.";
-                message.style.color = "#dc2626";
-                return;
-            }
-
-            try {
-                registerBtn.disabled = true;
-                registerBtn.textContent = "Registering...";
-                message.textContent = "";
-
-                const response = await fetch("/api/register", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        fullName: fullName,
-                        username: username,
-                        password: password
-                    })
-                });
-
-                const data = await response.json();
-
-                message.textContent =
-                    data.message || (response.ok
-                        ? "Registration successful."
-                        : "Registration failed.");
-
-                message.style.color = response.ok
-                    ? "#16a34a"
-                    : "#dc2626";
-
-                if (response.ok) {
-                    registerBtn.textContent = "Success!";
-
-                    setTimeout(() => {
-                        window.location.href = "/login.html";
-                    }, 1000);
-                } else {
-                    registerBtn.disabled = false;
-                    registerBtn.textContent = "Register";
-                }
-
-            } catch (error) {
-                console.error("Registration error:", error);
-
-                message.textContent = "Unable to connect to server.";
-                message.style.color = "#dc2626";
-
-                registerBtn.disabled = false;
-                registerBtn.textContent = "Register";
-            }
-        }
-    </script>
-</body>
-</html>
+<body class="auth-body">
+  <main class="auth-page">
+    <section class="auth-visual">
+      <a class="auth-brand" href="/login.html"><span class="brand-mark"><b>C</b></span><strong>ChatApp</strong></a>
+      <div class="auth-brand-message">
+        <p class="overline">MAKE ROOM FOR HELLO</p>
+        <h2>Every connection<br>starts somewhere.</h2>
+        <p>Bring your favorite people a little closer, one conversation at a time.</p>
+      </div>
+      <p class="auth-quote">Start a conversation worth remembering.</p>
+      <div class="landscape" aria-hidden="true"><span class="moon"></span><span class="mountain mountain-back"></span><span class="mountain mountain-front"></span><span class="lake"></span><span class="shore"></span></div>
+    </section>
+    <section class="auth-card-wrap">
+      <div class="auth-card">
+        <p class="overline">JOIN THE CONVERSATION</p><h1>Create account</h1><p class="auth-subtitle">A few details and you're ready to connect.</p>
+        <form id="registerForm">
+          <div class="form-group"><label for="fullName">FULL NAME</label><input id="fullName" name="fullName" placeholder="Your full name" autocomplete="name" maxlength="100" required></div>
+          <div class="form-group"><label for="username">USERNAME</label><input id="username" name="username" placeholder="Choose a username" autocomplete="username" required></div>
+          <div class="form-group"><label for="password">PASSWORD</label><input id="password" name="password" type="password" placeholder="At least 6 characters" autocomplete="new-password" required></div>
+          <div class="form-group"><label for="confirmPassword">CONFIRM PASSWORD</label><input id="confirmPassword" name="confirmPassword" type="password" placeholder="Enter your password again" autocomplete="new-password" required></div>
+          <button class="auth-submit" id="registerBtn" type="submit">Create account <span>→</span></button>
+        </form>
+        <p id="message" class="auth-message" role="status" aria-live="polite"></p>
+        <p class="auth-switch">Already have an account? <a href="/login.html">Sign in</a></p>
+      </div>
+    </section>
+  </main>
+  <script>
+    document.getElementById("registerForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const fullName = document.getElementById("fullName").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value;
+      const confirmPassword = document.getElementById("confirmPassword").value;
+      const message = document.getElementById("message");
+      const button = document.getElementById("registerBtn");
+      if (password !== confirmPassword) { message.style.color="var(--danger)"; message.textContent="Passwords do not match."; return; }
+      if (password.length < 6) { message.style.color="var(--danger)"; message.textContent="Password must be at least 6 characters."; return; }
+      button.disabled=true; button.textContent="Creating account...";
+      try {
+        const response = await fetch("/api/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({fullName,username,password})});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Registration failed");
+        message.style.color="var(--green)"; message.textContent="Account created. Redirecting to sign in...";
+        setTimeout(()=>window.location.href="/login.html",900);
+      } catch(error) {
+        message.style.color="var(--danger)"; message.textContent=error.message || "Unable to connect to server.";
+        button.disabled=false; button.innerHTML='Create account <span>→</span>';
+      }
+    });
+  </script>
+</body></html>
